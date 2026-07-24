@@ -17,11 +17,11 @@ export const profile = {
   ],
 };
 export const skillGroups = {
-  Languages: ["Python", "Java", "JavaScript"],
-  Frameworks: ["Flask", "Django", "Spring Boot", "React"],
+  Languages: ["Python", "Java", "JavaScript", "HTML", "CSS"],
+  Frameworks: ["Flask", "Django", "Spring Boot", "React", "Tailwind"],
   Backend: ["REST API Design", "Spring Security", "JPA / Hibernate"],
   Databases: ["MySQL", "PostgreSQL", "H2"],
-  DevOps: ["Docker", "Git", "Linux"],
+  DevOps: ["Docker", "Git"],
   Design: ["Figma"],
   "Cloud & Tools": ["Supabase", "Vercel", "Maven"],
   Practices: ["Agile", "Unit Testing", "Microservices"],
