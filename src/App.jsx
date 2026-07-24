@@ -97,7 +97,7 @@ function Home() {
       )}
       <section className="mx-auto flex min-h-screen max-w-6xl flex-col gap-16 px-5 py-28 sm:px-8 lg:grid lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:px-10 lg:py-32">
         <div className="w-full max-w-2xl">
-          <div className="flex items-center gap-3">
+          {/* <div className="flex items-center gap-3">
             <div className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-sky-500 to-violet-500 p-[2px] shadow-lg shadow-sky-500/20">
               <div className="grid h-full w-full place-items-center rounded-[15px] bg-slate-50 text-lg font-black text-sky-600 dark:bg-slate-950">
                 {person.photo_url ? (
@@ -111,7 +111,7 @@ function Home() {
               <i className="h-2.5 w-2.5 rounded-full bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,0.18)]" />
               Open to meaningful work
             </div>
-          </div>
+          </div> */}
           <p className="mt-8 text-base font-medium text-slate-600 dark:text-slate-400">Hi, I'm</p>
           <h1 className="mt-2 text-5xl font-black leading-[0.95] tracking-[-0.06em] text-slate-900 dark:text-white sm:text-6xl lg:text-7xl xl:text-[5.5rem]">
             Muhammed
