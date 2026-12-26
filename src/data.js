@@ -4,15 +4,13 @@ export const profile = {
   photo_url: "",
   location: "Kozhikode, Kerala, India",
   email: "mail.risin@gmail.com",
-  phone: "9995871282",
   github: "https://github.com/Rizin4",
   linkedin: "https://linkedin.com/in/muhammedrisin",
   about:
-    "I'm a software developer at Tata Consultancy Services who enjoys exploring technology and turning ideas into useful, reliable software. My work has taken me through APIs, automation, web applications, cloud services, real-time systems, and AI-assisted products. I'm not building toward one narrow stack—I'm building the judgment to choose the right tools, understand systems deeply, and create software that holds up in the real world. Still early in the journey, always curious, and learning fastest by shipping.",
+    "I'm a software developer at Tata Consultancy Services. My work so far covers APIs, automation, web applications, cloud services, real-time systems and AI-assisted products. I care more about choosing the right tool and understanding the whole system than about sticking to one stack. I'm early in my career, and I learn fastest by shipping.",
   stats: [
-    ["1+", "Year Experience"],
+    ["1+", "Year of experience"],
     ["5+", "Projects"],
-    ["Across", "The Stack"],
     ["8.0", "B.Tech CGPA"],
   ],
 };
@@ -30,24 +28,28 @@ export const experience = [
   {
     company: "Tata Consultancy Services",
     role: "Assistant System Engineer",
-    duration: "June 2025 — Present",
+    duration: "June 2025 to present",
     location: "Chennai, India",
     bullets: [
       "Develop and maintain end-to-end Python applications for internal and client projects, collaborating within cross-functional Agile teams through sprints, standups, and code reviews.",
-      "Contribute to a full-stack application for New York Life Insurance (NYL), building UI components, supporting integration, and designing Selenium automation scripts to extract and populate data across NYL systems.",
+      "Contribute to a full-stack application for a US client, building UI components, supporting integration, and designing Selenium automation scripts to extract and populate data across the client's systems.",
       "Build and maintain RESTful APIs using Python and Flask, integrated into larger service-oriented systems.",
     ],
   },
   {
     company: "Futura Labs",
     role: "Frontend Developer Intern",
-    duration: "May 2023 — June 2023",
+    duration: "May to June 2023",
     location: "Kozhikode, Kerala",
     bullets: [
       "Developed frontend interfaces using React as part of the engineering team",
       "Gained hands-on exposure to professional workflows and production-level coding standards",
     ],
   },
+];
+export const certifications = [
+  { name: "Google AI Essentials", issuer: "Google" },
+  { name: "Python (Basics)", issuer: "HackerRank" },
 ];
 export const projects = [
   {
@@ -59,7 +61,7 @@ export const projects = [
     github: "https://github.com/Rizin4/p2p-file-sharing",
     live_url: "https://dropcode-sharing.vercel.app/",
     description:
-      "Upload a file, get a 6-digit pickup code—no login required. Cloud storage and automatic cleanup, fully deployed.",
+      "Upload a file, get a 6-digit pickup code, no login required. Cloud storage and automatic cleanup, fully deployed.",
   },
   {
     name: "FinPulse",
@@ -70,18 +72,19 @@ export const projects = [
     github: "https://github.com/Rizin4/Loan-Processing-System-backend",
     live_url: "",
     description:
-      "Production-style backend with six independent services, service discovery, authentication, and an API gateway.",
+      "Production-style loan backend split into six Spring Boot services: API gateway, service discovery, auth, customer, loan and notification.",
   },
   {
-    name: "Dr.Assist",
-    subtitle: "AI Healthcare Chatbot",
-    language: "Python",
-    type: "AI Product",
-    stack: ["Python", "Django", "React"],
-    github: "https://github.com/Rizin4/Dr.Assist",
+    name: "Next Set",
+    subtitle: "Workout Tracker for Android",
+    language: "TypeScript",
+    type: "Mobile App",
+    stack: ["TypeScript", "React", "Capacitor", "IndexedDB"],
+    // The repository is private, so there is no link to show.
+    github: "",
     live_url: "",
     description:
-      "Conversational patient intake that generates structured clinical case reports with a Django API and React UI.",
+      "Works out the weight and reps to aim for next from your last session. It runs offline with no account, keeps all data on the phone, and sounds the rest timer even when the screen is locked.",
   },
   {
     name: "ChatterBox",
@@ -93,6 +96,17 @@ export const projects = [
     live_url: "",
     description:
       "Dockerized real-time messaging backend using STOMP, JPA persistence, and PostgreSQL.",
+  },
+  {
+    name: "Dr.Assist",
+    subtitle: "AI Healthcare Chatbot",
+    language: "Python",
+    type: "AI Product",
+    stack: ["Python", "Django", "React"],
+    github: "https://github.com/Rizin4/Dr.Assist",
+    live_url: "",
+    description:
+      "Conversational patient intake that generates structured clinical case reports with a Django API and React UI.",
   },
   {
     name: "Food Order",

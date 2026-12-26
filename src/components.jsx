@@ -1,30 +1,20 @@
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { NavLink, Link } from "react-router-dom";
-import {
-  Github,
-  Linkedin,
-  Sun,
-  Moon,
-  Menu,
-  X,
-  ArrowUpRight,
-  Code2,
-} from "lucide-react";
+import { NavLink, Link, useLocation } from "react-router-dom";
+import { ArrowUpRight, Menu, Moon, Sun, X } from "lucide-react";
+import { ProjectVisual } from "./diagrams";
 
 const baseLinks = [
-  ["/", "Home"],
-  ["/skills", "Skills"],
-  ["/experience", "Experience"],
   ["/projects", "Projects"],
+  ["/experience", "Experience"],
+  ["/skills", "Skills"],
   ["/certifications", "Certifications"],
   ["/resume", "Resume"],
   ["/blog", "Blog"],
   ["/contact", "Contact"],
 ];
 
-const linkBase =
-  "rounded-lg px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-white/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white";
+const iconButton =
+  "grid h-10 w-10 place-items-center rounded-lg text-soft transition-colors duration-150 hover:bg-raised hover:text-ink";
 
 export function Navbar({
   resumeEnabled = true,
@@ -37,215 +27,172 @@ export function Navbar({
       (to !== "/certifications" || certificationsEnabled) &&
       (to !== "/blog" || blogEnabled),
   );
-  const [dark, setDark] = useState(() => {
-      if (typeof window === "undefined") return false;
-      const stored = localStorage.getItem("theme");
-      if (stored) return stored === "dark";
-      return window.matchMedia("(prefers-color-scheme: dark)").matches;
-    }),
-    [open, setOpen] = useState(false),
-    [visible, setVisible] = useState(true);
+  // index.html sets the class before first paint, so read it from there.
+  const [dark, setDark] = useState(() =>
+    document.documentElement.classList.contains("dark"),
+  );
+  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
 
+  useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", dark);
-    localStorage.setItem("theme", dark ? "dark" : "light");
-  }, [dark]);
+    if (!open) return;
+    const close = (e) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [open]);
 
-  useEffect(() => {
-    let y = 0;
-    const fn = () => {
-      setVisible(scrollY < y || scrollY < 80);
-      y = scrollY;
-    };
-    addEventListener("scroll", fn);
-    return () => removeEventListener("scroll", fn);
-  }, []);
+  const toggleTheme = () => {
+    const next = !dark;
+    setDark(next);
+    document.documentElement.classList.toggle("dark", next);
+    localStorage.setItem("theme", next ? "dark" : "light");
+  };
 
   return (
-    <motion.header
-      animate={{ y: visible ? 0 : -100 }}
-      className="fixed inset-x-4 top-3 z-40 mx-auto flex h-16 max-w-6xl items-center rounded-2xl border border-slate-200/70 bg-white/70 px-4 shadow-[0_20px_60px_rgba(15,23,42,0.08)] backdrop-blur-xl dark:border-slate-800/70 dark:bg-slate-900/70 sm:inset-x-8"
-    >
-      <div className="flex flex-1 items-center justify-between gap-3">
-        <Link to="/" className="shrink-0 text-xl font-black tracking-[-0.04em] text-slate-900 dark:text-white">
-          Risin<span className="text-sky-500">.</span>
+    <header className="sticky top-0 z-40 border-b border-line bg-page">
+      <div className="shell flex h-16 items-center justify-between gap-4">
+        <Link to="/" className="flex items-center gap-2 text-lg font-semibold">
+          <svg viewBox="0 0 24 16" className="h-4 w-6 text-signal" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M2 0h20a2 2 0 0 1 2 2v3.5a2.5 2.5 0 0 0 0 5V14a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-3.500a2.500 2.500 0 0 0 0-5V2a2 2 0 0 1 2-2z"
+            />
+          </svg>
+          Risin
         </Link>
-
-        <nav className="hidden flex-1 items-center justify-end gap-1 md:flex">
-          {links.map(([to, n]) => (
-            <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => `${linkBase} ${isActive ? "bg-white/80 text-slate-900 shadow-sm dark:bg-slate-800/80 dark:text-white" : ""}`}>
-              {n}
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="relative z-10 flex shrink-0 items-center gap-2">
+        <div className="flex items-center gap-1">
+          <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
+            {links.map(([to, name]) => (
+              <NavLink key={to} to={to} className="nav-link">
+                {name}
+              </NavLink>
+            ))}
+          </nav>
           <button
-            aria-label="Toggle theme"
-            className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-full border border-slate-200 bg-white/80 text-slate-700 transition hover:border-sky-400 hover:text-sky-600 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200"
-            onClick={() => setDark(!dark)}
+            type="button"
+            aria-label={dark ? "Use light theme" : "Use dark theme"}
+            className={iconButton}
+            onClick={toggleTheme}
           >
-            {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            {dark ? <Sun /> : <Moon />}
           </button>
           <button
-            aria-label="Open navigation"
-            className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-full border border-slate-200 bg-white/80 text-slate-700 transition hover:border-sky-400 hover:text-sky-600 md:hidden dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200"
+            type="button"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+            className={`${iconButton} lg:hidden`}
             onClick={() => setOpen(!open)}
           >
-            {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            {open ? <X /> : <Menu />}
           </button>
         </div>
       </div>
-
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0, y: -12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            className="absolute left-0 right-0 top-[calc(100%+0.6rem)] flex flex-col rounded-2xl border border-slate-200/80 bg-white/90 p-3 shadow-2xl backdrop-blur dark:border-slate-700/70 dark:bg-slate-900/90 md:hidden"
-          >
-            {links.map(([to, n]) => (
-              <NavLink
-                onClick={() => setOpen(false)}
-                key={to}
-                to={to}
-                className={({ isActive }) => `rounded-xl px-3 py-3 text-sm font-medium ${isActive ? "bg-sky-500/10 text-sky-600 dark:bg-sky-500/20 dark:text-sky-300" : "text-slate-700 dark:text-slate-300"}`}
-              >
-                {n}
-              </NavLink>
-            ))}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.header>
+      {open && (
+        <nav
+          id="mobile-menu"
+          aria-label="Main"
+          className="enter absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-auto border-b border-line bg-page px-4 py-3 lg:hidden"
+        >
+          {links.map(([to, name]) => (
+            <NavLink key={to} to={to} className="nav-link !h-11 !text-base">
+              {name}
+            </NavLink>
+          ))}
+        </nav>
+      )}
+    </header>
   );
 }
 
-export function Background() {
+export function External({ href, children, className = "text-link" }) {
   return (
-    <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-      <div className="absolute right-[-8%] top-[-20%] h-[40vw] w-[40vw] rounded-full bg-sky-500/20 blur-[120px]" />
-      <div className="absolute bottom-[-20%] left-[-10%] h-[44vw] w-[44vw] rounded-full bg-violet-500/20 blur-[120px]" />
-      <div className="absolute left-[40%] top-[35%] h-[24vw] w-[24vw] rounded-full bg-teal-400/20 blur-[120px]" />
-      <div className="absolute inset-0 opacity-20 [background-image:linear-gradient(rgba(148,163,184,0.25)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,0.25)_1px,transparent_1px)] [background-size:72px_72px] [mask-image:linear-gradient(to_bottom,black,transparent_70%)]" />
+    <a href={href} target="_blank" rel="noreferrer" className={className}>
+      {children} <ArrowUpRight aria-hidden="true" />
+    </a>
+  );
+}
+
+export function Layout({ children, person, ...settings }) {
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
+      <Navbar {...settings} />
+      <main id="main" tabIndex={-1} className="flex-1 outline-none">
+        {children}
+      </main>
+      <footer className="border-t border-line">
+        <div className="shell flex flex-col gap-4 py-8 text-sm text-soft sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            {person.name}, {person.location}
+          </p>
+          <div className="flex flex-wrap gap-x-6 gap-y-3">
+            <a className="text-link" href={`mailto:${person.email}`}>
+              Email
+            </a>
+            <External href={person.github}>GitHub</External>
+            <External href={person.linkedin}>LinkedIn</External>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
 
-export function Layout({
-  children,
-  resumeEnabled,
-  certificationsEnabled,
-  blogEnabled,
-}) {
+export function Page({ title, lead, action, children }) {
   return (
-    <>
-      <Background />
-      <Navbar
-        resumeEnabled={resumeEnabled}
-        certificationsEnabled={certificationsEnabled}
-        blogEnabled={blogEnabled}
-      />
-      <main className="min-h-[90vh]">{children}</main>
-      <footer className="mx-auto flex max-w-6xl flex-col gap-5 border-t border-slate-200/70 px-6 py-8 text-center text-xs text-slate-500 dark:border-slate-800/70 dark:text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:text-left">
-        <p>Built with curiosity, care, and a habit of learning by doing.</p>
-        <div className="flex justify-center gap-4 sm:justify-end">
-          <a aria-label="GitHub" href="https://github.com/Rizin4" className="transition hover:text-sky-600">
-            <Github className="h-4 w-4" />
-          </a>
-          <a aria-label="LinkedIn" href="https://linkedin.com/in/muhammedrisin" className="transition hover:text-sky-600">
-            <Linkedin className="h-4 w-4" />
-          </a>
+    <div className="shell enter pb-24 pt-12 sm:pt-20">
+      <header className="mb-12 flex flex-col gap-6 sm:mb-16 sm:flex-row sm:items-end sm:justify-between">
+        <div className="max-w-2xl">
+          <h1 className="display text-4xl sm:text-5xl">{title}</h1>
+          {lead && <p className="mt-4 text-lg leading-7 text-soft">{lead}</p>}
         </div>
-      </footer>
-    </>
-  );
-}
-
-export function Page({ eyebrow, title, lead, children }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0 }}
-      className="mx-auto min-h-[90vh] max-w-6xl px-5 py-28 sm:px-8 lg:px-10"
-    >
-      <header className="mb-12 max-w-3xl">
-        <small className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-sky-600">{eyebrow}</small>
-        <h1 className="mt-3 text-4xl font-black tracking-[-0.04em] text-slate-900 dark:text-white sm:text-5xl lg:text-6xl">
-          {title}
-        </h1>
-        {lead && <p className="mt-4 text-base leading-7 text-slate-600 dark:text-slate-400">{lead}</p>}
+        {action}
       </header>
       {children}
-    </motion.div>
-  );
-}
-
-export function Reveal({ children, className = "", delay = 0 }) {
-  return (
-    <motion.div
-      className={className}
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ delay, duration: 0.55 }}
-    >
-      {children}
-    </motion.div>
+    </div>
   );
 }
 
 export function Card({ children, className = "" }) {
   return (
-    <motion.article
-      whileHover={{ y: -5 }}
-      className={`flex h-full flex-col rounded-3xl border border-slate-200/80 bg-white/75 p-6 shadow-[0_20px_60px_rgba(15,23,42,0.06)] backdrop-blur-xl dark:border-slate-800/70 dark:bg-slate-900/70 ${className}`}
-    >
+    <div className={`rounded-xl border border-line bg-card p-6 ${className}`}>
       {children}
-    </motion.article>
-  );
-}
-
-export function Tags({ items }) {
-  return (
-    <div className="mt-4 flex flex-wrap gap-2">
-      {items.map((x) => (
-        <span key={x} className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[0.7rem] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300">
-          {x}
-        </span>
-      ))}
     </div>
   );
 }
 
-export function ProjectCard({ p, onClick }) {
+/** One project. `wide` puts the drawing beside the text instead of above it. */
+export function Project({ p, wide = false, as: Heading = "h2" }) {
   const stack = p.stack_json || p.stack || [];
-
   return (
-    <Card className="project relative flex min-h-[340px] flex-col">
-      <button className="absolute inset-0 cursor-pointer" onClick={onClick} aria-label={`View ${p.name}`} />
-      <div className="mb-6 grid h-12 w-12 place-items-center rounded-2xl bg-sky-500/10 text-sky-600">
-        <Code2 className="h-5 w-5" />
+    <article
+      className={
+        wide
+          ? "grid gap-6 lg:grid-cols-[5fr_7fr] lg:items-center lg:gap-16"
+          : "flex flex-col gap-6"
+      }
+    >
+      <div className={wide ? "order-2 lg:order-1" : "order-2"}>
+        <Heading className="display text-2xl sm:text-[28px]">{p.name}</Heading>
+        <p className="mt-1 text-soft">{p.subtitle}</p>
+        <p className="mt-4 max-w-prose leading-7">{p.description}</p>
+        <p className="mt-4 font-mono text-[13px] leading-6 text-muted">
+          {stack.join(", ")}
+        </p>
+        <div className="mt-5 flex flex-wrap gap-6">
+          {p.live_url && <External href={p.live_url}>Open the app</External>}
+          {(p.github_url || p.github) && (
+            <External href={p.github_url || p.github}>Source code</External>
+          )}
+        </div>
       </div>
-      <small className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-sky-600">
-        {p.type || p.project_type || "Software Project"}
-      </small>
-      <h2 className="mt-2 text-2xl font-bold tracking-[-0.03em] text-slate-900 dark:text-white">{p.name}</h2>
-      <h3 className="mt-1 text-sm text-slate-500 dark:text-slate-400">{p.subtitle}</h3>
-      <p className="mt-4 flex-1 text-sm leading-7 text-slate-600 dark:text-slate-400">{p.description}</p>
-      <Tags items={stack} />
-      <div className="relative z-10 mt-5 flex flex-wrap items-center gap-4">
-        <a className="inline-flex items-center gap-2 text-sm font-semibold text-sky-600" href={p.github_url || p.github} target="_blank" rel="noreferrer">
-          Source <Github className="h-4 w-4" />
-        </a>
-        {p.live_url && (
-          <a className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-600" href={p.live_url} target="_blank" rel="noreferrer">
-            Live project <ArrowUpRight className="h-4 w-4" />
-          </a>
-        )}
+      <div className={wide ? "order-1 lg:order-2" : "order-1"}>
+        <ProjectVisual project={p} />
       </div>
-    </Card>
+    </article>
   );
 }

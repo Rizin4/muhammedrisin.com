@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Lock, LogOut, Plus, Trash2 } from "lucide-react";
+import { LogOut, Plus, Trash2 } from "lucide-react";
 import { Card } from "./components";
 import { supabase, configured, getRows } from "./lib/supabase";
 
@@ -10,7 +10,7 @@ const parseJson = (value, label) => {
   return parsed;
 };
 const message = (error) =>
-  error instanceof Error ? error.message : "Something went wrong.";
+  error?.message || "Something went wrong.";
 const withoutUndefined = (object) =>
   Object.fromEntries(
     Object.entries(object).filter(([, value]) => value !== undefined),
@@ -44,6 +44,19 @@ async function deleteRow(table, id) {
   const { error } = await supabase.from(table).delete().eq("id", id);
   if (error) throw error;
   return true;
+}
+
+/** Asks first, and reports failures instead of dropping them. */
+async function confirmDelete(table, item, setStatus) {
+  if (!window.confirm("Delete this record? This cannot be undone.")) return false;
+  try {
+    if (item.id) await deleteRow(table, item.id);
+    setStatus("Deleted.");
+    return true;
+  } catch (err) {
+    setStatus(message(err));
+    return false;
+  }
 }
 
 async function uploadResumeFile(file) {
@@ -115,7 +128,6 @@ function AdminProfile() {
   };
   return (
     <Card className="admin-editor">
-      <h2>Profile</h2>
       <p>Edit the portfolio profile record stored in Supabase.</p>
       <form onSubmit={save}>
         <label>
@@ -198,7 +210,7 @@ function AdminProfile() {
             value={profile.stats_json || ""}
             onChange={(e) => updateField("stats_json", e.target.value)}
             rows={3}
-            placeholder='["1+","Year Experience"]'
+            placeholder='[["1+", "Year of experience"]]'
           />
         </label>
         <button className="btn primary">Save profile</button>
@@ -209,7 +221,6 @@ function AdminProfile() {
 }
 
 function EditableList({
-  title,
   description,
   items,
   onAdd,
@@ -218,7 +229,6 @@ function EditableList({
 }) {
   return (
     <div className="admin-list">
-      <h2>{title}</h2>
       <p>{description}</p>
       {items.length ? (
         items.map(renderItem)
@@ -260,19 +270,15 @@ function AdminSkills() {
       setItems((xs) => xs.map((x) => (x === item ? saved : x)));
       setStatus("Saved.");
     } catch (err) {
-      setStatus(err.message);
+      setStatus(message(err));
     }
   };
   const remove = async (item, idx) => {
-    if (item.id) {
-      await deleteRow("skills", item.id);
-    }
-    setItems((xs) => xs.filter((_, i) => i !== idx));
-    setStatus("Deleted.");
+    if (await confirmDelete("skills", item, setStatus))
+      setItems((xs) => xs.filter((_, i) => i !== idx));
   };
   return (
     <EditableList
-      title="Skills"
       description="Edit your skills stored in Supabase."
       items={items}
       setItems={setItems}
@@ -312,7 +318,7 @@ function AdminSkills() {
             <button className="btn" onClick={() => save(item)}>
               Save
             </button>
-            <button className="btn secondary" onClick={() => remove(item, idx)}>
+            <button className="btn danger" onClick={() => remove(item, idx)}>
               <Trash2 /> Delete
             </button>
           </div>
@@ -377,15 +383,11 @@ function AdminExperience() {
     }
   };
   const remove = async (item, idx) => {
-    if (item.id) {
-      await deleteRow("experience", item.id);
-    }
-    setItems((xs) => xs.filter((_, i) => i !== idx));
-    setStatus("Deleted.");
+    if (await confirmDelete("experience", item, setStatus))
+      setItems((xs) => xs.filter((_, i) => i !== idx));
   };
   return (
     <EditableList
-      title="Experience"
       description="Manage your experience timeline records."
       items={items}
       setItems={setItems}
@@ -440,7 +442,7 @@ function AdminExperience() {
             <button className="btn" onClick={() => save(item)}>
               Save
             </button>
-            <button className="btn secondary" onClick={() => remove(item, idx)}>
+            <button className="btn danger" onClick={() => remove(item, idx)}>
               <Trash2 /> Delete
             </button>
           </div>
@@ -516,15 +518,11 @@ function AdminProjects() {
     }
   };
   const remove = async (item, idx) => {
-    if (item.id) {
-      await deleteRow("projects", item.id);
-    }
-    setItems((xs) => xs.filter((_, i) => i !== idx));
-    setStatus("Deleted.");
+    if (await confirmDelete("projects", item, setStatus))
+      setItems((xs) => xs.filter((_, i) => i !== idx));
   };
   return (
     <EditableList
-      title="Projects"
       description="Manage your project records and links."
       items={items}
       setItems={setItems}
@@ -616,7 +614,7 @@ function AdminProjects() {
             <button className="btn" onClick={() => save(item)}>
               Save
             </button>
-            <button className="btn secondary" onClick={() => remove(item, idx)}>
+            <button className="btn danger" onClick={() => remove(item, idx)}>
               <Trash2 /> Delete
             </button>
           </div>
@@ -648,24 +646,20 @@ function AdminCertifications() {
   const save = async (item) => {
     setStatus("Saving…");
     try {
-      const row = { ...item };
+      const row = { ...item, date: item.date || null };
       const saved = await saveRow("certifications", row);
       setItems((xs) => xs.map((x) => (x === item ? saved : x)));
       setStatus("Saved.");
     } catch (err) {
-      setStatus(err.message);
+      setStatus(message(err));
     }
   };
   const remove = async (item, idx) => {
-    if (item.id) {
-      await deleteRow("certifications", item.id);
-    }
-    setItems((xs) => xs.filter((_, i) => i !== idx));
-    setStatus("Deleted.");
+    if (await confirmDelete("certifications", item, setStatus))
+      setItems((xs) => xs.filter((_, i) => i !== idx));
   };
   return (
     <EditableList
-      title="Certifications"
       description="Edit certifications displayed on the portfolio."
       items={items}
       setItems={setItems}
@@ -705,7 +699,7 @@ function AdminCertifications() {
             <button className="btn" onClick={() => save(item)}>
               Save
             </button>
-            <button className="btn secondary" onClick={() => remove(item, idx)}>
+            <button className="btn danger" onClick={() => remove(item, idx)}>
               <Trash2 /> Delete
             </button>
           </div>
@@ -721,7 +715,7 @@ function AdminBlog() {
   const [items, setItems] = useState([]),
     [status, setStatus] = useState("");
   useEffect(() => {
-    getRows("posts", "published_at")
+    getRows("posts", "published_at", false)
       .then((rows) =>
         setItems(
           (rows || []).map((x) => ({ ...x, tags_json: jsonText(x.tags_json) })),
@@ -761,15 +755,11 @@ function AdminBlog() {
     }
   };
   const remove = async (item, idx) => {
-    if (item.id) {
-      await deleteRow("posts", item.id);
-    }
-    setItems((xs) => xs.filter((_, i) => i !== idx));
-    setStatus("Deleted.");
+    if (await confirmDelete("posts", item, setStatus))
+      setItems((xs) => xs.filter((_, i) => i !== idx));
   };
   return (
     <EditableList
-      title="Blog posts"
       description="Manage your blog posts stored in Supabase."
       items={items}
       setItems={setItems}
@@ -815,7 +805,7 @@ function AdminBlog() {
               rows={2}
             />
           </label>
-          <label>
+          <label className="switch-row">
             <input
               type="checkbox"
               checked={Boolean(item.is_published)}
@@ -827,7 +817,7 @@ function AdminBlog() {
             <button className="btn" onClick={() => save(item)}>
               Save
             </button>
-            <button className="btn secondary" onClick={() => remove(item, idx)}>
+            <button className="btn danger" onClick={() => remove(item, idx)}>
               <Trash2 /> Delete
             </button>
           </div>
@@ -843,7 +833,7 @@ function AdminMessages() {
   const [items, setItems] = useState([]),
     [status, setStatus] = useState("");
   useEffect(() => {
-    getRows("contact_messages", "created_at")
+    getRows("contact_messages", "created_at", false)
       .then((rows) => setItems(rows || []))
       .catch((err) => setStatus(message(err)));
   }, []);
@@ -857,19 +847,15 @@ function AdminMessages() {
       );
       setStatus("Marked read.");
     } catch (err) {
-      setStatus(err.message);
+      setStatus(message(err));
     }
   };
   const remove = async (item, idx) => {
-    if (item.id) {
-      await deleteRow("contact_messages", item.id);
-    }
-    setItems((xs) => xs.filter((_, i) => i !== idx));
-    setStatus("Deleted.");
+    if (await confirmDelete("contact_messages", item, setStatus))
+      setItems((xs) => xs.filter((_, i) => i !== idx));
   };
   return (
     <div className="admin-list">
-      <h2>Messages</h2>
       <p>Review contact form submissions from the site.</p>
       {items.length ? (
         items.map((item, idx) => (
@@ -887,8 +873,7 @@ function AdminMessages() {
                 Mark read
               </button>
               <button
-                className="btn secondary"
-                onClick={() => remove(item, idx)}
+                className="btn danger" onClick={() => remove(item, idx)}
               >
                 <Trash2 /> Delete
               </button>
@@ -910,7 +895,7 @@ function AdminResume() {
     [uploading, setUploading] = useState(false),
     [status, setStatus] = useState("");
   useEffect(() => {
-    getRows("resume_files", "uploaded_at")
+    getRows("resume_files", "uploaded_at", false)
       .then((rows) => setItems(rows || []))
       .catch((err) => setStatus(message(err)));
   }, []);
@@ -919,7 +904,7 @@ function AdminResume() {
       xs.map((x, i) => (i === idx ? { ...x, [field]: value } : x)),
     );
   const add = () =>
-    setItems((xs) => [...xs, { label: "Current resume", file_url: "" }]);
+    setItems((xs) => [...xs, { label: `Resume ${new Date().toLocaleString("en-IN")}`, file_url: "" }]);
   const save = async (item) => {
     setStatus("Saving…");
     try {
@@ -935,7 +920,11 @@ function AdminResume() {
     setStatus("Uploading…");
     try {
       const file_url = await uploadResumeFile(file);
-      const row = { ...item, file_url };
+      const row = {
+        ...item,
+        file_url,
+        uploaded_at: new Date().toISOString(),
+      };
       const saved = await saveRow("resume_files", row);
       setItems((xs) => xs.map((x, i) => (i === idx ? saved : x)));
       setStatus("Uploaded and saved.");
@@ -946,17 +935,11 @@ function AdminResume() {
     }
   };
   const remove = async (item, idx) => {
-    try {
-      if (item.id) await deleteRow("resume_files", item.id);
+    if (await confirmDelete("resume_files", item, setStatus))
       setItems((xs) => xs.filter((_, i) => i !== idx));
-      setStatus("Deleted.");
-    } catch (err) {
-      setStatus(message(err));
-    }
   };
   return (
     <EditableList
-      title="Resume"
       description="Upload or paste the PDF URL shown on the resume page. The newest record is used."
       items={items}
       onAdd={add}
@@ -993,8 +976,7 @@ function AdminResume() {
             </button>
             <button
               type="button"
-              className="btn secondary"
-              onClick={() => remove(item, idx)}
+              className="btn danger" onClick={() => remove(item, idx)}
             >
               <Trash2 /> Delete
             </button>
@@ -1040,7 +1022,6 @@ function AdminSettings() {
   };
   return (
     <Card className="admin-editor">
-      <h2>Settings</h2>
       <p>Manage optional public sections stored in Supabase.</p>
       <label className="switch-row">
         <input
@@ -1108,21 +1089,29 @@ export default function Admin() {
   if (!session)
     return (
       <div className="admin-login">
-        <Card className="login">
-          <Lock />
+        <Card>
+          <h1 className="display text-2xl">Admin sign in</h1>
           <form onSubmit={login}>
-            <input
-              type="email"
-              placeholder="Email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            <input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <label className="field">
+              Email
+              <input
+                type="email"
+                required
+                autoComplete="username"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </label>
+            <label className="field">
+              Password
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </label>
             <button className="btn primary">Sign in</button>
             <p className="notice">
               {status || (!configured ? "Supabase is not configured yet." : "")}
@@ -1156,7 +1145,6 @@ export default function Admin() {
   return (
     <div className="admin">
       <aside>
-        <h2>Risin / Admin</h2>
         {sections.map((x) => (
           <button
             key={x}
@@ -1167,15 +1155,13 @@ export default function Admin() {
           </button>
         ))}
         <button
-          className="btn secondary"
           onClick={() => supabase.auth.signOut()}
         >
           <LogOut /> Sign out
         </button>
       </aside>
       <section>
-        <small>CONTENT MANAGER</small>
-        <h1>{section}</h1>
+        <h1 className="display mb-8 text-3xl">{section}</h1>
         {content[section] || (
           <Card>
             <p>Select a section to manage.</p>
