@@ -105,7 +105,7 @@ export function ProjectVisual({ project }) {
       />
     );
   if (!drawing) {
-    const stack = project.stack_json || project.stack || [];
+    const stack = project.stack_json || [];
     return (
       <ul className="flex min-h-60 flex-col justify-center rounded-xl border border-line bg-raised px-6 py-4 font-mono text-sm text-soft">
         {stack.map((x) => (

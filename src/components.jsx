@@ -126,15 +126,17 @@ export function Layout({ children, person, ...settings }) {
       </main>
       <footer className="border-t border-line">
         <div className="shell flex flex-col gap-4 py-8 text-sm text-soft sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            {person.name}, {person.location}
-          </p>
+          <p>{[person.name, person.location].filter(Boolean).join(", ")}</p>
           <div className="flex flex-wrap gap-x-6 gap-y-3">
-            <a className="text-link" href={`mailto:${person.email}`}>
-              Email
-            </a>
-            <External href={person.github}>GitHub</External>
-            <External href={person.linkedin}>LinkedIn</External>
+            {person.email && (
+              <a className="text-link" href={`mailto:${person.email}`}>
+                Email
+              </a>
+            )}
+            {person.github && <External href={person.github}>GitHub</External>}
+            {person.linkedin && (
+              <External href={person.linkedin}>LinkedIn</External>
+            )}
           </div>
         </div>
       </footer>
@@ -157,6 +159,20 @@ export function Page({ title, lead, action, children }) {
   );
 }
 
+/** What to show in place of content that is loading, missing or unavailable. */
+export function ContentStatus({ status, empty }) {
+  const text = {
+    loading: "Loading",
+    error: "This part could not be loaded. Please try again in a moment.",
+    ready: empty,
+  }[status];
+  return (
+    <p role="status" className="text-soft">
+      {text}
+    </p>
+  );
+}
+
 export function Card({ children, className = "" }) {
   return (
     <div className={`rounded-xl border border-line bg-card p-6 ${className}`}>
@@ -167,7 +183,7 @@ export function Card({ children, className = "" }) {
 
 /** One project. `wide` puts the drawing beside the text instead of above it. */
 export function Project({ p, wide = false, as: Heading = "h2" }) {
-  const stack = p.stack_json || p.stack || [];
+  const stack = p.stack_json || [];
   return (
     <article
       className={
@@ -185,9 +201,7 @@ export function Project({ p, wide = false, as: Heading = "h2" }) {
         </p>
         <div className="mt-5 flex flex-wrap gap-6">
           {p.live_url && <External href={p.live_url}>Open the app</External>}
-          {(p.github_url || p.github) && (
-            <External href={p.github_url || p.github}>Source code</External>
-          )}
+          {p.github_url && <External href={p.github_url}>Source code</External>}
         </div>
       </div>
       <div className={wide ? "order-1 lg:order-2" : "order-1"}>

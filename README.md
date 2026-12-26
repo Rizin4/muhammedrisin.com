@@ -7,8 +7,9 @@ Responsive React portfolio with routing, animation, dark mode, Supabase integrat
 1. Run `npm install` and `npm run dev`.
 2. Copy `.env.example` to `.env` and add the Supabase URL and anonymous key.
 3. Run `supabase/schema.sql` in the Supabase SQL editor and create the admin user in Authentication.
+4. Run `supabase/seed.sql` once to load the starting content.
 
-Without credentials, the public site automatically uses the included seed content in `src/data.js`.
+All content lives in Supabase and is edited at `/admin`. Without credentials the pages show an error in place of the content.
 
 ## Project drawings
 

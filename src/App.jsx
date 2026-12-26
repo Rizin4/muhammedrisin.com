@@ -10,16 +10,16 @@ import {
 } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { ArrowRight, ArrowUpRight, Download } from "lucide-react";
-import { Layout, Page, Card, External, Project } from "./components";
 import {
-  skillGroups,
-  experience,
-  projects,
-  certifications,
-  posts as seedPosts,
-} from "./data";
+  Layout,
+  Page,
+  Card,
+  ContentStatus,
+  External,
+  Project,
+} from "./components";
 import { supabase, configured, getRows } from "./lib/supabase";
-import { useProfile, useRows } from "./lib/useContent";
+import { usePost, useProfile, useRows } from "./lib/useContent";
 
 // Visitors never need these up front.
 const Admin = lazy(() => import("./admin"));
@@ -90,30 +90,34 @@ function PickupSlip({ project }) {
 }
 
 function Home({ person }) {
-  const all = useRows("projects", projects);
+  const { rows: all, status } = useRows("projects");
   const isSlip = (p) => p.name?.toLowerCase() === "dropcode";
-  const slip = all.find(isSlip) || projects.find(isSlip);
+  const slip = all.find(isSlip);
   const [first, ...others] = all.filter((p) => !isSlip(p)).slice(0, 3);
+  if (!person.name)
+    return (
+      <div className="shell min-h-dvh py-20">
+        <ContentStatus status={person.status} empty="Nothing here yet" />
+      </div>
+    );
   return (
     <div className="enter">
       <Meta
-        title={`${person.name}, ${person.title}`}
-        description="Muhammed Risin P is a software developer at Tata Consultancy Services who builds backends in Python and Java. See the projects and get in touch."
+        title={[person.name, person.title].filter(Boolean).join(", ")}
+        description={person.intro}
       />
       <section className="shell grid items-center gap-16 py-12 sm:py-20 lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-[7fr_5fr] lg:py-16">
         <div>
           <p className="text-lg text-soft">
             <span className="font-medium text-ink">{person.name}</span>
             <br />
-            {person.title}, {person.location}
+            {[person.title, person.location].filter(Boolean).join(", ")}
           </p>
           <h1 className="display mt-6 text-[40px] sm:text-6xl">
-            I build backends that move files, loans and messages
+            {person.headline || person.title}
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-soft">
-            I work on Python applications and APIs at Tata Consultancy Services.
-            My own projects run from a file sharing app to a loan system made of
-            six services.
+            {person.intro}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link className="btn primary" to="/projects">
@@ -124,7 +128,7 @@ function Home({ person }) {
             </Link>
           </div>
         </div>
-        <PickupSlip project={slip} />
+        {slip && <PickupSlip project={slip} />}
       </section>
 
       <section className="border-t border-line py-20 sm:py-24">
@@ -135,10 +139,14 @@ function Home({ person }) {
               All projects <ArrowRight aria-hidden="true" />
             </Link>
           </div>
-          {first && <Project p={first} wide as="h3" />}
+          {first ? (
+            <Project p={first} wide as="h3" />
+          ) : (
+            <ContentStatus status={status} empty="No projects yet" />
+          )}
           <div className="mt-16 grid gap-16 md:grid-cols-2 md:gap-8">
             {others.map((p) => (
-              <Project key={p.id || p.name} p={p} as="h3" />
+              <Project key={p.id} p={p} as="h3" />
             ))}
           </div>
         </div>
@@ -170,17 +178,15 @@ function Home({ person }) {
 }
 
 function Skills() {
-  const rows = useRows("skills", null);
-  const all = useRows("projects", projects);
-  const groups = rows
-    ? rows.reduce((acc, x) => {
-        (acc[x.category] ||= []).push(x.name);
-        return acc;
-      }, {})
-    : skillGroups;
+  const { rows, status } = useRows("skills");
+  const { rows: all } = useRows("projects");
+  const groups = rows.reduce((acc, x) => {
+    (acc[x.category] ||= []).push(x.name);
+    return acc;
+  }, {});
   const usedIn = (skill) =>
     all
-      .filter((p) => (p.stack_json || p.stack || []).includes(skill))
+      .filter((p) => (p.stack_json || []).includes(skill))
       .map((p) => p.name)
       .join(", ");
   return (
@@ -192,6 +198,7 @@ function Skills() {
         title="Skills, Muhammed Risin P"
         description="Languages, frameworks, databases and tools used by Muhammed Risin P, with the projects that use them."
       />
+      {!rows.length && <ContentStatus status={status} empty="No skills yet" />}
       {Object.entries(groups).map(([group, items]) => (
         <section
           key={group}
@@ -217,19 +224,23 @@ function Skills() {
 }
 
 function Experience() {
-  const items = useRows("experience", experience);
+  const { rows: items, status } = useRows("experience");
   return (
-    <Page
-      title="Experience"
-      lead="Python and APIs at Tata Consultancy Services, after a React internship."
-    >
+    <Page title="Experience">
       <Meta
         title="Experience, Muhammed Risin P"
-        description="Work experience of Muhammed Risin P at Tata Consultancy Services and Futura Labs."
+        description={
+          items.length
+            ? `Work experience of Muhammed Risin P: ${items.map((e) => e.company).join(", ")}.`
+            : undefined
+        }
       />
+      {!items.length && (
+        <ContentStatus status={status} empty="No experience yet" />
+      )}
       {items.map((e) => (
         <article
-          key={e.id || e.company}
+          key={e.id}
           className="grid gap-4 border-t border-line py-10 last:border-b md:grid-cols-[1fr_3fr] md:gap-8"
         >
           <div className="text-soft">
@@ -240,7 +251,7 @@ function Experience() {
             <h2 className="display text-2xl">{e.company}</h2>
             <p className="mt-1 text-soft">{e.role}</p>
             <ul className="mt-6 max-w-prose space-y-4 leading-7">
-              {(e.bullets_json || e.bullets || []).map((x) => (
+              {(e.bullets_json || []).map((x) => (
                 <li key={x}>{x}</li>
               ))}
             </ul>
@@ -253,21 +264,20 @@ function Experience() {
 
 const NO_FILTERS = { language: "All", technology: "All", type: "All" };
 function Projects() {
-  const all = useRows("projects", projects),
+  const { rows: all, status } = useRows("projects"),
     [filters, setFilters] = useState(NO_FILTERS);
-  const stack = (p) => p.stack_json || p.stack || [];
-  const type = (p) => p.project_type || p.type;
+  const stack = (p) => p.stack_json || [];
   const unique = (values) => ["All", ...new Set(values.filter(Boolean))];
   const options = [
     ["language", "Language", unique(all.map((p) => p.language))],
     ["technology", "Technology", unique(all.flatMap(stack))],
-    ["type", "Type", unique(all.map(type))],
+    ["type", "Type", unique(all.map((p) => p.project_type))],
   ];
   const shown = all.filter(
     (p) =>
       (filters.language === "All" || p.language === filters.language) &&
       (filters.technology === "All" || stack(p).includes(filters.technology)) &&
-      (filters.type === "All" || type(p) === filters.type),
+      (filters.type === "All" || p.project_type === filters.type),
   );
   return (
     <Page
@@ -276,7 +286,11 @@ function Projects() {
     >
       <Meta
         title="Projects, Muhammed Risin P"
-        description="Projects by Muhammed Risin P: file sharing, loan processing, workout tracking, real-time chat, patient intake and food ordering."
+        description={
+          all.length
+            ? `Projects by Muhammed Risin P: ${all.map((p) => p.name).join(", ")}.`
+            : undefined
+        }
       />
       <div className="mb-12 grid gap-4 sm:flex sm:flex-wrap sm:items-end">
         {options.map(([key, label, values]) => (
@@ -306,21 +320,24 @@ function Projects() {
       </div>
       {shown.map((p) => (
         <div
-          key={p.id || p.name}
+          key={p.id}
           className="border-t border-line py-12 last:border-b"
         >
           <Project p={p} wide />
         </div>
       ))}
-      <p role="status" className="text-soft">
-        {!shown.length && "No projects match those filters"}
-      </p>
+      {!shown.length && (
+        <ContentStatus
+          status={status}
+          empty={all.length ? "No projects match those filters" : "No projects yet"}
+        />
+      )}
     </Page>
   );
 }
 
 function Certifications() {
-  const items = useRows("certifications", certifications, {
+  const { rows: items, status } = useRows("certifications", {
     order: "date",
     ascending: false,
   });
@@ -330,10 +347,13 @@ function Certifications() {
         title="Certifications, Muhammed Risin P"
         description="Certifications held by Muhammed Risin P."
       />
+      {!items.length && (
+        <ContentStatus status={status} empty="No certifications yet" />
+      )}
       <ul>
         {items.map((c) => (
           <li
-            key={c.id || c.name}
+            key={c.id}
             className="flex items-center gap-6 border-t border-line py-6 last:border-b"
           >
             {c.badge_url && (
@@ -411,12 +431,14 @@ function Resume({ person }) {
             on the experience page.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <a
-              className="btn primary"
-              href={`mailto:${person.email}?subject=Resume%20request`}
-            >
-              Ask by email
-            </a>
+            {person.email && (
+              <a
+                className="btn primary"
+                href={`mailto:${person.email}?subject=Resume%20request`}
+              >
+                Ask by email
+              </a>
+            )}
             <Link className="btn" to="/experience">
               See experience
             </Link>
@@ -430,13 +452,12 @@ function Resume({ person }) {
 const readingTime = (content) =>
   Math.max(1, Math.ceil((content || "").split(/\s+/).length / 200));
 function Blog() {
-  const [posts, setPosts] = useState(seedPosts);
-  useEffect(() => {
-    if (configured)
-      getRows("posts", "published_at", false)
-        .then((x) => x && setPosts(x.filter((p) => p.is_published)))
-        .catch(() => {});
-  }, []);
+  const { rows, status } = useRows("posts", {
+    order: "published_at",
+    ascending: false,
+  });
+  // A signed-in admin also receives drafts.
+  const posts = rows.filter((p) => p.is_published);
   return (
     <Page title="Blog" lead="Notes on what I learn while building software.">
       <Meta
@@ -462,40 +483,28 @@ function Blog() {
             </h2>
             <p className="mt-2 max-w-prose leading-7 text-soft">{p.excerpt}</p>
             <p className="mt-3 text-sm text-muted">
-              {[`${readingTime(p.content)} min read`, ...(p.tags_json || p.tags || [])].join(", ")}
+              {[`${readingTime(p.content)} min read`, ...(p.tags_json || [])].join(", ")}
             </p>
           </div>
         </article>
       ))}
-      {!posts.length && <p className="text-soft">Nothing published yet</p>}
+      {!posts.length && (
+        <ContentStatus status={status} empty="Nothing published yet" />
+      )}
     </Page>
   );
 }
 
 function BlogPost() {
   const { slug } = useParams(),
-    [post, setPost] = useState(() => seedPosts.find((p) => p.slug === slug)),
-    [loading, setLoading] = useState(configured);
-  useEffect(() => {
-    if (!configured) return;
-    supabase
-      .from("posts")
-      .select("*")
-      .eq("slug", slug)
-      .eq("is_published", true)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data) setPost(data);
-        setLoading(false);
-      });
-  }, [slug]);
+    { post, status } = usePost(slug);
   if (!post)
-    return loading ? (
-      <p role="status" className="shell py-20 text-soft">
-        Loading the post
-      </p>
-    ) : (
+    return status === "ready" ? (
       <NotFound />
+    ) : (
+      <div className="shell py-20">
+        <ContentStatus status={status} />
+      </div>
     );
   return (
     <Page title={post.title} lead={post.excerpt}>
@@ -544,7 +553,7 @@ function Contact({ person }) {
       setState("error");
     }
   }
-  const mail = (
+  const mail = person.email && (
     <a className="underline underline-offset-4" href={`mailto:${person.email}`}>
       {person.email}
     </a>
@@ -592,7 +601,8 @@ function Contact({ person }) {
               {state === "sent" && "Message sent. I will reply by email."}
               {state === "error" && (
                 <span className="text-negative">
-                  Your message was not sent. Please email {mail}
+                  Your message was not sent. Please{" "}
+                  {mail ? <>email {mail}</> : "try again in a moment"}
                 </span>
               )}
             </p>
@@ -603,18 +613,18 @@ function Contact({ person }) {
             ["Email", mail],
             [
               "GitHub",
-              <External key="g" href={person.github}>
+              person.github && <External key="g" href={person.github}>
                 {handle(person.github)}
               </External>,
             ],
             [
               "LinkedIn",
-              <External key="l" href={person.linkedin}>
+              person.linkedin && <External key="l" href={person.linkedin}>
                 {handle(person.linkedin)}
               </External>,
             ],
             ["Based in", person.location],
-          ].map(([label, value]) => (
+          ].filter(([, value]) => value).map(([label, value]) => (
             <div
               key={label}
               className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-line py-4 last:border-b"
@@ -659,7 +669,7 @@ function useScrollPosition() {
 }
 export default function App() {
   const { pathname } = useLocation(),
-    person = useProfile(),
+    person = useProfile(pathname),
     [siteSettings, setSiteSettings] = useState(DEFAULT_SITE_SETTINGS);
   useScrollPosition();
   useEffect(() => {

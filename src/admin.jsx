@@ -3,12 +3,22 @@ import { LogOut, Plus, Trash2 } from "lucide-react";
 import { Card } from "./components";
 import { supabase, configured, getRows } from "./lib/supabase";
 
-const jsonText = (value) => JSON.stringify(value || [], null, 2);
-const parseJson = (value, label) => {
-  const parsed = typeof value === "string" ? JSON.parse(value) : value;
-  if (!Array.isArray(parsed)) throw Error(`${label} must be a JSON array.`);
-  return parsed;
-};
+// Lists are edited as plain text, one item per line.
+const listText = (value) => (value || []).join("\n");
+const parseList = (text) =>
+  text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+const statsText = (value) =>
+  listText((value || []).map((stat) => [].concat(stat).join(" | ")));
+const parseStats = (text) =>
+  parseList(text).map((line) => {
+    const [value, ...label] = line.split("|").map((part) => part.trim());
+    if (!value || !label.join(""))
+      throw Error(`Write each stat as "value | label". Check: ${line}`);
+    return [value, label.join(" | ")];
+  });
 const message = (error) =>
   error?.message || "Something went wrong.";
 const withoutUndefined = (object) =>
@@ -82,6 +92,8 @@ function AdminProfile() {
   const [profile, setProfile] = useState({
     name: "",
     title: "",
+    headline: "",
+    intro: "",
     photo_url: "",
     location: "",
     email: "",
@@ -89,7 +101,7 @@ function AdminProfile() {
     github: "",
     linkedin: "",
     about: "",
-    stats_json: "[]",
+    stats_json: "",
   });
   const [status, setStatus] = useState("");
   useEffect(() => {
@@ -97,13 +109,15 @@ function AdminProfile() {
       supabase
         .from("profile")
         .select("*")
+        .order("id")
         .limit(1)
         .maybeSingle()
         .then(({ data, error }) => {
-          if (!error && data) {
+          if (error) setStatus(message(error));
+          else if (data) {
             setProfile({
               ...data,
-              stats_json: JSON.stringify(data.stats_json || [], null, 2),
+              stats_json: statsText(data.stats_json),
             });
           }
         });
@@ -117,10 +131,10 @@ function AdminProfile() {
     try {
       const row = {
         ...profile,
-        stats_json: parseJson(profile.stats_json, "Stats"),
+        stats_json: parseStats(profile.stats_json),
       };
       const saved = await saveRow("profile", row);
-      setProfile({ ...saved, stats_json: jsonText(saved.stats_json) });
+      setProfile({ ...saved, stats_json: statsText(saved.stats_json) });
       setStatus("Profile saved.");
     } catch (err) {
       setStatus(message(err));
@@ -144,6 +158,22 @@ function AdminProfile() {
             value={profile.title || ""}
             onChange={(e) => updateField("title", e.target.value)}
             placeholder="Title"
+          />
+        </label>
+        <label>
+          Home page headline
+          <textarea
+            value={profile.headline || ""}
+            onChange={(e) => updateField("headline", e.target.value)}
+            rows={2}
+          />
+        </label>
+        <label>
+          Home page intro
+          <textarea
+            value={profile.intro || ""}
+            onChange={(e) => updateField("intro", e.target.value)}
+            rows={3}
           />
         </label>
         <label>
@@ -200,17 +230,17 @@ function AdminProfile() {
           <textarea
             value={profile.about || ""}
             onChange={(e) => updateField("about", e.target.value)}
-            rows={4}
+            rows={6}
             placeholder="About text"
           />
         </label>
         <label>
-          Stats (JSON array)
+          Stats, one per line, as value | label
           <textarea
             value={profile.stats_json || ""}
             onChange={(e) => updateField("stats_json", e.target.value)}
             rows={3}
-            placeholder='[["1+", "Year of experience"]]'
+            placeholder="1+ | Year of experience"
           />
         </label>
         <button className="btn primary">Save profile</button>
@@ -339,7 +369,7 @@ function AdminExperience() {
         setItems(
           (rows || []).map((x) => ({
             ...x,
-            bullets_json: jsonText(x.bullets_json),
+            bullets_json: listText(x.bullets_json),
           })),
         ),
       )
@@ -357,7 +387,7 @@ function AdminExperience() {
         role: "",
         duration: "",
         location: "",
-        bullets_json: "[]",
+        bullets_json: "",
         order: xs.length,
       },
     ]);
@@ -366,14 +396,14 @@ function AdminExperience() {
     try {
       const row = {
         ...item,
-        bullets_json: parseJson(item.bullets_json, "Bullets"),
+        bullets_json: parseList(item.bullets_json),
         order: Number(item.order) || 0,
       };
       const saved = await saveRow("experience", row);
       setItems((xs) =>
         xs.map((x) =>
           x === item
-            ? { ...saved, bullets_json: jsonText(saved.bullets_json) }
+            ? { ...saved, bullets_json: listText(saved.bullets_json) }
             : x,
         ),
       );
@@ -423,11 +453,11 @@ function AdminExperience() {
             />
           </label>
           <label>
-            Bullets (JSON array)
+            Bullet points, one per line
             <textarea
               value={item.bullets_json || ""}
               onChange={(e) => change(idx, "bullets_json", e.target.value)}
-              rows={3}
+              rows={8}
             />
           </label>
           <label>
@@ -463,8 +493,8 @@ function AdminProjects() {
         setItems(
           (rows || []).map((x) => ({
             ...x,
-            stack_json: jsonText(x.stack_json),
-            tags_json: jsonText(x.tags_json),
+            stack_json: listText(x.stack_json),
+            tags_json: listText(x.tags_json),
           })),
         ),
       )
@@ -483,10 +513,10 @@ function AdminProjects() {
         description: "",
         language: "",
         project_type: "",
-        stack_json: "[]",
+        stack_json: "",
         github_url: "",
         live_url: "",
-        tags_json: "[]",
+        tags_json: "",
         cover_url: "",
         order: xs.length,
       },
@@ -496,8 +526,8 @@ function AdminProjects() {
     try {
       const row = {
         ...item,
-        stack_json: parseJson(item.stack_json, "Stack"),
-        tags_json: parseJson(item.tags_json, "Tags"),
+        stack_json: parseList(item.stack_json),
+        tags_json: parseList(item.tags_json),
         order: Number(item.order) || 0,
       };
       const saved = await saveRow("projects", row);
@@ -506,8 +536,8 @@ function AdminProjects() {
           x === item
             ? {
                 ...saved,
-                stack_json: jsonText(saved.stack_json),
-                tags_json: jsonText(saved.tags_json),
+                stack_json: listText(saved.stack_json),
+                tags_json: listText(saved.tags_json),
               }
             : x,
         ),
@@ -566,15 +596,15 @@ function AdminProjects() {
             />
           </label>
           <label>
-            Stack (JSON array)
+            Stack, one per line
             <textarea
               value={item.stack_json || ""}
               onChange={(e) => change(idx, "stack_json", e.target.value)}
-              rows={2}
+              rows={4}
             />
           </label>
           <label>
-            Tags (JSON array)
+            Tags, one per line
             <textarea
               value={item.tags_json || ""}
               onChange={(e) => change(idx, "tags_json", e.target.value)}
@@ -718,7 +748,7 @@ function AdminBlog() {
     getRows("posts", "published_at", false)
       .then((rows) =>
         setItems(
-          (rows || []).map((x) => ({ ...x, tags_json: jsonText(x.tags_json) })),
+          (rows || []).map((x) => ({ ...x, tags_json: listText(x.tags_json) })),
         ),
       )
       .catch((err) => setStatus(message(err)));
@@ -735,18 +765,18 @@ function AdminBlog() {
         slug: "",
         excerpt: "",
         content: "",
-        tags_json: "[]",
+        tags_json: "",
         is_published: false,
       },
     ]);
   const save = async (item) => {
     setStatus("Saving…");
     try {
-      const row = { ...item, tags_json: parseJson(item.tags_json, "Tags") };
+      const row = { ...item, tags_json: parseList(item.tags_json) };
       const saved = await saveRow("posts", row);
       setItems((xs) =>
         xs.map((x) =>
-          x === item ? { ...saved, tags_json: jsonText(saved.tags_json) } : x,
+          x === item ? { ...saved, tags_json: listText(saved.tags_json) } : x,
         ),
       );
       setStatus("Saved.");
@@ -794,11 +824,11 @@ function AdminBlog() {
             <textarea
               value={item.content || ""}
               onChange={(e) => change(idx, "content", e.target.value)}
-              rows={4}
+              rows={14}
             />
           </label>
           <label>
-            Tags (JSON array)
+            Tags, one per line
             <textarea
               value={item.tags_json || ""}
               onChange={(e) => change(idx, "tags_json", e.target.value)}
